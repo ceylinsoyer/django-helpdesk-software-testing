@@ -1,0 +1,48 @@
+
+name: Academic Software Testing
+
+on:
+  push:
+    branches:
+      - academic-testing
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 15
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v9
+        with:
+          enable-cache: true
+
+      - name: Install Python
+        run: uv python install 3.12.16
+
+      - name: Install dependencies
+        run: uv sync --locked --python 3.12.16 --group test
+
+      - name: Run academic backend tests
+        run: bash scripts/run_tests.sh backend
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: academic-backend-test-reports
+          path: test-results/automation/
+          retention-days: 30
+          if-no-files-found: warn
